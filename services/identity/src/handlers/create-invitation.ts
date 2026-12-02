@@ -6,7 +6,7 @@ import { createDocumentClient, createSesClient, sendEmail, Table } from "@zerver
 import { loadIdentityServiceEnv } from "@zerverless/config";
 import { createInvitationRequestSchema } from "@zerverless/contracts";
 import type { CreateInvitationResponse } from "@zerverless/contracts";
-import { INVITATION_EXPIRY_DAYS } from "@zerverless/domain";
+import { assertCanManageRole, INVITATION_EXPIRY_DAYS, type WorkspaceRole } from "@zerverless/domain";
 import type { WorkspaceInvitation } from "@zerverless/domain";
 import { BadRequestError, ConflictError, getAuthContext, jsonResponse, withErrorHandling } from "@zerverless/http";
 import { createTelemetry } from "@zerverless/observability";
@@ -46,6 +46,7 @@ export function createCreateInvitationHandler(deps: Deps) {
     assertWorkspaceRole(callerMembership, "admin");
 
     const body = createInvitationRequestSchema.parse(JSON.parse(event.body ?? "{}"));
+    assertCanManageRole((callerMembership as { role: WorkspaceRole }).role, undefined, body.role);
     const now = new Date();
     const nowIso = now.toISOString();
 

@@ -1,5 +1,5 @@
 import { DeleteCommand, GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
-import type { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
+import type { DynamoDBDocumentClient, QueryCommandInput } from "@aws-sdk/lib-dynamodb";
 
 import { GSI1_NAME } from "./keys.js";
 import type { TableKey } from "./keys.js";
@@ -63,16 +63,37 @@ export class Table implements TableClient {
   }
 
   async queryByPartitionKey<T>(pk: string, skBeginsWith?: string): Promise<T[]> {
-    const result = await this.doc.send(
-      new QueryCommand({
-        TableName: this.tableName,
-        KeyConditionExpression: skBeginsWith ? "PK = :pk AND begins_with(SK, :sk)" : "PK = :pk",
-        ExpressionAttributeValues: skBeginsWith
-          ? { ":pk": pk, ":sk": skBeginsWith }
-          : { ":pk": pk },
-      }),
-    );
-    return (result.Items ?? []) as T[];
+    return this.queryAll<T>({
+      KeyConditionExpression: skBeginsWith ? "PK = :pk AND begins_with(SK, :sk)" : "PK = :pk",
+      ExpressionAttributeValues: skBeginsWith ? { ":pk": pk, ":sk": skBeginsWith } : { ":pk": pk },
+    });
+  }
+
+  /**
+   * Follows LastEvaluatedKey until the query is exhausted — a single Query
+   * page stops at 1 MB, and callers (lists, "deployment in progress"
+   * checks, invitation lookups) need every item.
+   */
+  private async queryAll<T>(
+    input: Pick<
+      QueryCommandInput,
+      "KeyConditionExpression" | "ExpressionAttributeValues" | "IndexName"
+    >,
+  ): Promise<T[]> {
+    const items: T[] = [];
+    let exclusiveStartKey: Record<string, unknown> | undefined;
+    do {
+      const result = await this.doc.send(
+        new QueryCommand({
+          TableName: this.tableName,
+          ...input,
+          ExclusiveStartKey: exclusiveStartKey,
+        }),
+      );
+      items.push(...((result.Items ?? []) as T[]));
+      exclusiveStartKey = result.LastEvaluatedKey;
+    } while (exclusiveStartKey);
+    return items;
   }
 
   async delete(key: TableKey): Promise<void> {
@@ -85,18 +106,14 @@ export class Table implements TableClient {
    * an unfiltered query there returns another service's items.
    */
   async queryGsi1<T>(gsi1pk: string, gsi1skBeginsWith?: string): Promise<T[]> {
-    const result = await this.doc.send(
-      new QueryCommand({
-        TableName: this.tableName,
-        IndexName: this.gsi1Name,
-        KeyConditionExpression: gsi1skBeginsWith
-          ? "GSI1PK = :pk AND begins_with(GSI1SK, :sk)"
-          : "GSI1PK = :pk",
-        ExpressionAttributeValues: gsi1skBeginsWith
-          ? { ":pk": gsi1pk, ":sk": gsi1skBeginsWith }
-          : { ":pk": gsi1pk },
-      }),
-    );
-    return (result.Items ?? []) as T[];
+    return this.queryAll<T>({
+      IndexName: this.gsi1Name,
+      KeyConditionExpression: gsi1skBeginsWith
+        ? "GSI1PK = :pk AND begins_with(GSI1SK, :sk)"
+        : "GSI1PK = :pk",
+      ExpressionAttributeValues: gsi1skBeginsWith
+        ? { ":pk": gsi1pk, ":sk": gsi1skBeginsWith }
+        : { ":pk": gsi1pk },
+    });
   }
 }

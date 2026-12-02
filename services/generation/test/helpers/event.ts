@@ -35,7 +35,7 @@ export function makeAuthenticatedEvent(
       timeEpoch: 0,
       authorizer: {
         jwt: {
-          claims: { sub: options.userId, email: options.email },
+          claims: { sub: options.userId, email: options.email, email_verified: "true" },
           scopes: null,
         },
       },

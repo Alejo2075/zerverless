@@ -158,3 +158,29 @@ export interface GenerationDeployment {
   completedAt?: string;
   error?: { reason: string; message: string };
 }
+
+const SAFE_PATH_SEGMENT = /^[A-Za-z0-9._@-]+$/;
+
+/**
+ * Generated and corrected file paths come from model output, which a user
+ * (or text in customer telemetry) can influence. They become S3 keys, zip
+ * entries, and files the CodeBuild runner writes — so only plain relative
+ * paths are accepted: no "..", no absolute paths, no backslashes, no empty
+ * or dot segments, and a bounded length.
+ */
+export function isSafeProjectPath(path: string): boolean {
+  if (!path || path.length > 200 || path.startsWith("/") || path.includes("\\")) return false;
+  const segments = path.split("/");
+  return (
+    segments.length <= 12 &&
+    segments.every((segment) => segment !== "." && segment !== ".." && SAFE_PATH_SEGMENT.test(segment))
+  );
+}
+
+/** Throws with the offending paths if any is unsafe. */
+export function assertSafeProjectPaths(paths: readonly string[]): void {
+  const unsafe = paths.filter((path) => !isSafeProjectPath(path));
+  if (unsafe.length > 0) {
+    throw new Error(`Generated file paths are not allowed: ${unsafe.slice(0, 5).map((p) => JSON.stringify(p)).join(", ")}`);
+  }
+}

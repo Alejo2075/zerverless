@@ -6,6 +6,7 @@ import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 
 import { devConfig, prodConfig } from "../config/stage.js";
+import { buildContentSecurityPolicy } from "../src/constructs/static-site.js";
 import { DnsStack } from "../src/stacks/dns-stack.js";
 import { PlatformAssetsStack } from "../src/stacks/platform-assets-stack.js";
 import { PlatformStack } from "../src/stacks/platform-stack.js";
@@ -40,6 +41,35 @@ describe("PlatformStack", () => {
       },
       VersioningConfiguration: Match.absent(),
     });
+  });
+
+  it("sends security headers: CSP, HSTS, no framing, nosniff", () => {
+    const template = synthPlatformStack();
+
+    template.hasResourceProperties("AWS::CloudFront::ResponseHeadersPolicy", {
+      ResponseHeadersPolicyConfig: Match.objectLike({
+        SecurityHeadersConfig: Match.objectLike({
+          ContentSecurityPolicy: Match.objectLike({
+            ContentSecurityPolicy: Match.stringLikeRegexp("frame-ancestors 'none'"),
+          }),
+          FrameOptions: Match.objectLike({ FrameOption: "DENY" }),
+          StrictTransportSecurity: Match.objectLike({ AccessControlMaxAgeSec: 31536000 }),
+          ContentTypeOptions: Match.objectLike({ Override: true }),
+        }),
+      }),
+    });
+    template.hasResourceProperties("AWS::CloudFront::Distribution", {
+      DistributionConfig: Match.objectLike({
+        DefaultCacheBehavior: Match.objectLike({ ResponseHeadersPolicyId: Match.anyValue() }),
+      }),
+    });
+  });
+
+  it("allows API and sign-in calls to the custom api./auth. domains when configured", () => {
+    expect(buildContentSecurityPolicy(prodConfig)).toContain(
+      "https://api.example.com https://auth.example.com",
+    );
+    expect(buildContentSecurityPolicy(devConfig)).not.toContain("example.com");
   });
 
   it("holds no content itself — PlatformAssetsStack uploads it", () => {

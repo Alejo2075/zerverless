@@ -19,6 +19,8 @@ export interface ValidateGeneratedProjectInput {
   s3Bucket: string;
   s3Prefix: string;
   fileResults: FileGenerationResult[];
+  /** Set by the workflow's AssignValidationResultKey state. */
+  validationResult: { key: string };
 }
 
 /**
@@ -61,7 +63,7 @@ export function createValidateGeneratedProjectHandler(deps: { s3: ReturnType<typ
       const reportText = await getObjectText(
         deps.s3,
         input.s3Bucket,
-        `${input.s3Prefix}validation-result.json`,
+        input.validationResult.key,
       );
       validation = JSON.parse(reportText) as GenerationValidationResult;
     } catch {

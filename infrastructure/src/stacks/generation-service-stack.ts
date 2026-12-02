@@ -267,7 +267,9 @@ export class GenerationServiceStack extends Stack {
         resources: ["*"], // no resource-level support for these three actions
       }),
     );
-    artifactsBucket.grantReadWrite(validateRole);
+    // Runs AI-generated code: read-only on artifacts, write only its report.
+    artifactsBucket.grantRead(validateRole);
+    artifactsBucket.grantPut(validateRole, "validation-results/*");
     runnerAsset.grantRead(validateRole);
 
     const validateLogGroup = createFunctionLogGroup(this, "GenerationValidate", config);
@@ -328,12 +330,22 @@ export class GenerationServiceStack extends Stack {
       maxConcurrency: 5,
     }).itemProcessor(generateFileContentTask);
 
+    // A random, per-execution key for the validation report (security fix):
+    // the validate build runs AI-generated code, so its role can only write
+    // under validation-results/ — never to any workspace's artifacts — and
+    // can't forge another execution's report without knowing its key.
+    const assignValidationResultKey = new sfn.Pass(this, "AssignValidationResultKey", {
+      parameters: { key: sfn.JsonPath.format("validation-results/{}.json", sfn.JsonPath.uuid()) },
+      resultPath: "$.validationResult",
+    });
+
     const validateBuildTask = new tasks.CodeBuildStartBuild(this, "ValidateGeneratedProjectBuildTask", {
       project: validateProject,
       integrationPattern: sfn.IntegrationPattern.RUN_JOB,
       environmentVariablesOverride: {
         ARTIFACTS_BUCKET: { value: sfn.JsonPath.stringAt("$.s3Bucket") },
         GENERATED_PROJECT_S3_PREFIX: { value: sfn.JsonPath.stringAt("$.s3Prefix") },
+        VALIDATION_RESULT_KEY: { value: sfn.JsonPath.stringAt("$.validationResult.key") },
       },
       resultPath: sfn.JsonPath.DISCARD,
     }).addCatch(onFailure, catchProps);
@@ -350,6 +362,7 @@ export class GenerationServiceStack extends Stack {
 
     const definition = planProjectFilesTask
       .next(generateFileContentsMap)
+      .next(assignValidationResultKey)
       .next(validateBuildTask)
       .next(validateGeneratedProjectTask)
       .next(storeGeneratedProjectTask)

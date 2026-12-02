@@ -49,3 +49,14 @@ The user also set an explicit, non-negotiable requirement while reviewing the co
 - **Credential isolation fix.** `assume-deploy-role.sh` now writes the connected account's credentials to a named profile (`deploy-target`) used only by the CDK and verification commands. Previously they were exported into the shell, so the runner's own DynamoDB status writes would have run as the customer role and failed.
 - **Approval gate.** A Change Plan whose validation failed (typecheck, tests, or synth) cannot be approved. Validation now actually runs the generated project's tests; `testsPassed` previously mirrored the typecheck result.
 - **Redeploy and history.** `POST …/change-plans/{id}/redeploy` redeploys a completed plan's artifacts (same role rules as approval; the plan stays `completed`; the Deployment has `trigger: "redeploy"`). `GET …/deployments` lists history. Only one non-terminal deployment may run per project environment.
+
+## Amendment 2 (2026-12-03): isolating validation builds
+
+Validation builds run AI-generated code (`npm install`, tests, `cdk synth`), which a workspace member — or text in customer telemetry, through prompt injection — can influence. Previously their roles had read/write access to the whole artifacts bucket, so one workspace's validation could rewrite another workspace's approved Change Plan files before deployment.
+
+- Both validate roles (generation and deployment) are now **read-only** on artifacts and may only `PutObject` under `validation-results/`.
+- Each workflow execution generates a random key (`validation-results/<uuid>.json`, Step Functions `States.UUID()`) and passes it to the build and to the Lambda that reads the report, so a build cannot forge another execution's result.
+- Generated and corrected file paths must be plain relative paths (`isSafeProjectPath` in `packages/domain`); the download zip re-checks them.
+
+Known remaining limitation: the deploy runner role can still read every workspace's artifacts and update any Deployment record, because CodeBuild roles cannot be scoped per build. It only ever runs approved code; per-build scoping (for example presigned URLs for artifacts) is future work.
+

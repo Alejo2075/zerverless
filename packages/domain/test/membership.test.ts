@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  assertCanManageRole,
   assertNotLastOwner,
   canCreateProject,
   canManageMembers,
@@ -64,5 +65,16 @@ describe("assertNotLastOwner", () => {
       { ...baseMembership, userId: "user_2", role: "member" },
     ];
     expect(() => assertNotLastOwner(memberships, "user_2")).not.toThrow();
+  });
+});
+
+describe("assertCanManageRole", () => {
+  it("lets Admins manage non-Owner roles only", () => {
+    expect(() => assertCanManageRole("admin", "member", "admin")).not.toThrow();
+    expect(() => assertCanManageRole("admin", undefined, "viewer")).not.toThrow();
+    expect(() => assertCanManageRole("admin", "admin", "owner")).toThrow(/Only an Owner/);
+    expect(() => assertCanManageRole("admin", "owner", undefined)).toThrow(/Only an Owner/);
+    expect(() => assertCanManageRole("member", "viewer", "member")).toThrow(/Owners and Admins/);
+    expect(() => assertCanManageRole("owner", "owner", "admin")).not.toThrow();
   });
 });

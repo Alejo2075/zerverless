@@ -2,7 +2,7 @@ import { assertWorkspaceRole } from "@zerverless/auth";
 import { createDocumentClient, Table } from "@zerverless/aws";
 import { loadIdentityServiceEnv } from "@zerverless/config";
 import type { RemoveMemberResponse } from "@zerverless/contracts";
-import { assertNotLastOwner } from "@zerverless/domain";
+import { assertCanManageRole, assertNotLastOwner, type WorkspaceRole } from "@zerverless/domain";
 import { BadRequestError, getAuthContext, jsonResponse, NotFoundError, withErrorHandling } from "@zerverless/http";
 import { createTelemetry } from "@zerverless/observability";
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from "aws-lambda";
@@ -32,6 +32,10 @@ export function createRemoveMemberHandler(deps: Deps) {
 
     const target = await deps.memberships.get(workspaceId, targetUserId);
     if (!target) throw new NotFoundError(`"${targetUserId}" is not a member of this workspace.`);
+    // Leaving the workspace yourself is always allowed (last-Owner rule below still applies).
+    if (targetUserId !== auth.userId) {
+      assertCanManageRole((callerMembership as { role: WorkspaceRole }).role, target.role, undefined);
+    }
 
     const all = await deps.memberships.listForWorkspace(workspaceId);
     assertNotLastOwner(all, targetUserId);

@@ -71,6 +71,10 @@ export class IdentityStack extends Stack {
       selfSignUpEnabled: true,
       signInAliases: { email: true },
       autoVerify: { email: true },
+      // A changed email stays pending (and the old one stays active) until
+      // the new one is verified, so a user can't present someone else's
+      // address — e.g. to claim their workspace invitation.
+      keepOriginal: { email: true },
       standardAttributes: {
         email: { required: true, mutable: true },
         fullname: { required: false, mutable: true },

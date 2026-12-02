@@ -82,4 +82,42 @@ describe("plan-project-files workflow step", () => {
       }),
     ).rejects.toThrow("Planning did not produce any files");
   });
+
+  it("rejects a plan containing a path that escapes the project", async () => {
+    const send = vi.fn().mockResolvedValue({
+      output: {
+        message: {
+          content: [
+            {
+              toolUse: {
+                name: "plan_project_files",
+                input: {
+                  files: [
+                    { path: "bin/app.ts", purpose: "CDK entry point." },
+                    { path: "../../buildspec.yml", purpose: "Injected." },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      },
+    });
+    const handler = createPlanProjectFilesHandler({
+      bedrock: { send } as unknown as BedrockRuntimeClient,
+      modelId: "test-model",
+      bucket: "test-artifacts-bucket",
+    });
+
+    await expect(
+      handler({
+        generatedProjectId: "proj_gen_1",
+        generationSessionId: "gen_1",
+        workspaceId: "ws_1",
+        projectId: "proj_1",
+        environmentName: "dev",
+        spec,
+      }),
+    ).rejects.toThrow(/not allowed/);
+  });
 });

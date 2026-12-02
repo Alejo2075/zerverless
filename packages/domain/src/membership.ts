@@ -58,3 +58,30 @@ export function assertNotLastOwner(memberships: readonly Membership[], userId: s
     throw new DomainError("A workspace must have at least one Owner.", "WORKSPACE_REQUIRES_OWNER");
   }
 }
+
+/**
+ * Who may grant, change, or remove a role. Admins manage admins, members,
+ * and viewers; only an Owner may grant the Owner role or change or remove
+ * an existing Owner. Without this, an Admin could promote themselves to
+ * Owner (and then delete the workspace) or demote the real Owners.
+ *
+ * - `actorRole`: the caller's role.
+ * - `targetCurrentRole`: the member's current role (undefined for an invitation).
+ * - `newRole`: the role being granted (undefined for a removal).
+ */
+export function assertCanManageRole(
+  actorRole: WorkspaceRole,
+  targetCurrentRole: WorkspaceRole | undefined,
+  newRole: WorkspaceRole | undefined,
+): void {
+  if (!canManageMembers(actorRole)) {
+    throw new DomainError("Only Owners and Admins can manage members.", "INSUFFICIENT_ROLE");
+  }
+  const touchesOwner = targetCurrentRole === "owner" || newRole === "owner";
+  if (touchesOwner && actorRole !== "owner") {
+    throw new DomainError(
+      "Only an Owner can grant, change, or remove the Owner role.",
+      "OWNER_ROLE_REQUIRED",
+    );
+  }
+}

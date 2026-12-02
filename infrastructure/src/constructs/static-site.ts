@@ -1,5 +1,13 @@
+import { Duration } from "aws-cdk-lib";
 import type { ICertificate } from "aws-cdk-lib/aws-certificatemanager";
-import { Distribution, type ErrorResponse, PriceClass } from "aws-cdk-lib/aws-cloudfront";
+import {
+  Distribution,
+  type ErrorResponse,
+  HeadersFrameOption,
+  HeadersReferrerPolicy,
+  PriceClass,
+  ResponseHeadersPolicy,
+} from "aws-cdk-lib/aws-cloudfront";
 import { S3BucketOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
 import { ARecord, RecordTarget, type IHostedZone } from "aws-cdk-lib/aws-route53";
 import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
@@ -80,7 +88,30 @@ export class StaticSite extends Construct {
       useCustomDomain && domain && subdomain ? `${subdomain}.${domain.zoneName}` : undefined;
 
     this.distribution = new Distribution(this, "Distribution", {
-      defaultBehavior: { origin: S3BucketOrigin.withOriginAccessControl(bucket) },
+      defaultBehavior: {
+        origin: S3BucketOrigin.withOriginAccessControl(bucket),
+        responseHeadersPolicy: new ResponseHeadersPolicy(this, "SecurityHeaders", {
+          comment: "Zerverless console security headers",
+          securityHeadersBehavior: {
+            contentSecurityPolicy: {
+              contentSecurityPolicy: buildContentSecurityPolicy(config),
+              override: true,
+            },
+            // The console approves deployments — it must never be framed (clickjacking).
+            frameOptions: { frameOption: HeadersFrameOption.DENY, override: true },
+            contentTypeOptions: { override: true },
+            referrerPolicy: {
+              referrerPolicy: HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+              override: true,
+            },
+            strictTransportSecurity: {
+              accessControlMaxAge: Duration.days(365),
+              includeSubdomains: true,
+              override: true,
+            },
+          },
+        }),
+      },
       defaultRootObject: "index.html",
       errorResponses,
       domainNames: domainName ? [domainName, ...additionalDomainNames] : undefined,
@@ -109,4 +140,31 @@ export class StaticSite extends Construct {
       ? `https://${domainName}`
       : `https://${this.distribution.distributionDomainName}`;
   }
+}
+
+/**
+ * Scripts and styles come only from the console's own origin (Cloudscape
+ * injects styles at runtime, hence 'unsafe-inline' for styles only). API and
+ * sign-in calls go to API Gateway and Cognito — their AWS domains, or the
+ * installation's api./auth. subdomains when a custom domain is configured.
+ * Exported for tests.
+ */
+export function buildContentSecurityPolicy(config: StageConfig): string {
+  const connect = ["'self'", "https://*.amazonaws.com", "https://*.amazoncognito.com"];
+  if (config.domain) {
+    connect.push(`https://${config.domain.apiSubdomain}.${config.domain.zoneName}`);
+    connect.push(`https://${config.domain.authSubdomain}.${config.domain.zoneName}`);
+  }
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self' data:",
+    `connect-src ${connect.join(" ")}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
 }

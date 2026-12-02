@@ -48,5 +48,7 @@ cat > /tmp/validation-result.json <<EOF
 }
 EOF
 
-aws s3 cp /tmp/validation-result.json "s3://${ARTIFACTS_BUCKET}/${CHANGE_PLAN_S3_PREFIX}validation-result.json"
+# Per-execution key from the workflow — this role can only write under
+# validation-results/, never next to the plan's files.
+aws s3 cp /tmp/validation-result.json "s3://${ARTIFACTS_BUCKET}/${VALIDATION_RESULT_KEY}"
 exit 0

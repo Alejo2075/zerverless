@@ -3,6 +3,7 @@ import { converseWithTool, createBedrockRuntimeClient } from "@zerverless/aws";
 import type { JsonSchemaValue } from "@zerverless/aws";
 import { buildReferenceSnippets } from "@zerverless/blueprints";
 import { loadGenerationServiceEnv } from "@zerverless/config";
+import { assertSafeProjectPaths } from "@zerverless/domain";
 import type { ApplicationSpec } from "@zerverless/domain";
 import { createTelemetry } from "@zerverless/observability";
 
@@ -94,6 +95,7 @@ export function createPlanProjectFilesHandler(deps: {
     if (plannedFiles.length === 0) {
       throw new Error("Planning did not produce any files to generate.");
     }
+    assertSafeProjectPaths(plannedFiles.map((file) => file.path));
 
     return {
       generatedProjectId: input.generatedProjectId,

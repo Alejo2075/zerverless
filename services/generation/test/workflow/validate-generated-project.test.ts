@@ -24,6 +24,7 @@ const baseInput = {
   spec,
   s3Bucket: "bucket",
   s3Prefix: "generated/ws_1/proj_gen_1/",
+  validationResult: { key: "validation-results/0b9c1f2e.json" },
 };
 
 function s3ReturningReport(report: unknown): S3Client {
@@ -52,6 +53,8 @@ describe("validate-generated-project workflow step", () => {
       ],
     });
 
+    const getObject = (s3.send as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as { input: { Key: string } };
+    expect(getObject.input.Key).toBe("validation-results/0b9c1f2e.json");
     expect(output.validation.cdkSynthPassed).toBe(true);
     expect(output.validation.typeCheckPassed).toBe(true);
     expect(output.files).toEqual([

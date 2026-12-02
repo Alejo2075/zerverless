@@ -37,6 +37,14 @@ describe("IdentityStack", () => {
     });
   });
 
+  it("keeps the original email active until a changed email is verified", () => {
+    const template = synthIdentityStack();
+
+    template.hasResourceProperties("AWS::Cognito::UserPool", {
+      UserAttributeUpdateSettings: { AttributesRequireVerificationBeforeUpdate: ["email"] },
+    });
+  });
+
   it("enables optional TOTP MFA and no SMS", () => {
     const template = synthIdentityStack();
 

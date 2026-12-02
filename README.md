@@ -115,7 +115,7 @@ Invite teammates from **Members**. Only people you invite (or emails you allow i
 
 ## Project status
 
-Version **0.1.0**. Everything is built and tested automatically, and some parts (Create, Deploy, Operate, Optimize) are still being verified end to end on real AWS accounts. See the [roadmap](docs/roadmap.md) and [changelog](CHANGELOG.md).
+Version **0.1.1**. Everything is built and tested automatically, and some parts (Create, Deploy, Operate, Optimize) are still being verified end to end on real AWS accounts. See the [roadmap](docs/roadmap.md) and [changelog](CHANGELOG.md).
 
 ## Learn more
 

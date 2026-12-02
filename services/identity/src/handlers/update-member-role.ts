@@ -3,7 +3,7 @@ import { createDocumentClient, Table } from "@zerverless/aws";
 import { loadIdentityServiceEnv } from "@zerverless/config";
 import { updateMemberRoleRequestSchema } from "@zerverless/contracts";
 import type { UpdateMemberRoleResponse } from "@zerverless/contracts";
-import { assertNotLastOwner } from "@zerverless/domain";
+import { assertCanManageRole, assertNotLastOwner, type WorkspaceRole } from "@zerverless/domain";
 import { BadRequestError, getAuthContext, jsonResponse, NotFoundError, withErrorHandling } from "@zerverless/http";
 import { createTelemetry } from "@zerverless/observability";
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from "aws-lambda";
@@ -32,6 +32,7 @@ export function createUpdateMemberRoleHandler(deps: Deps) {
     if (!target) throw new NotFoundError(`"${targetUserId}" is not a member of this workspace.`);
 
     const body = updateMemberRoleRequestSchema.parse(JSON.parse(event.body ?? "{}"));
+    assertCanManageRole((callerMembership as { role: WorkspaceRole }).role, target.role, body.role);
 
     if (target.role === "owner" && body.role !== "owner") {
       const all = await deps.memberships.listForWorkspace(workspaceId);

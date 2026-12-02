@@ -1,6 +1,6 @@
 {
   "name": "zerverless",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "license": "Apache-2.0",
   "packageManager": "pnpm@9.15.0",
@@ -34,5 +34,13 @@
     "type": "git",
     "url": "https://github.com/Alejo2075/zerverless.git"
   },
-  "homepage": "https://github.com/Alejo2075/zerverless"
+  "homepage": "https://github.com/Alejo2075/zerverless",
+  "pnpm": {
+    "overrides": {
+      "seroval@<1.6.11": "^1.8.4",
+      "brace-expansion@>=2.0.0 <2.1.7": "^2.1.8",
+      "cross-spawn@>=7.0.0 <7.1.0": "^7.1.2",
+      "fflate@>=0.8.0 <0.8.3": "^0.8.3"
+    }
+  }
 }

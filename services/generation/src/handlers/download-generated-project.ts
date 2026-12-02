@@ -1,9 +1,10 @@
 import { createDocumentClient, createS3Client, getObjectText, presignGetUrl, putObject, Table } from "@zerverless/aws";
 import { loadGenerationServiceEnv } from "@zerverless/config";
+import { isSafeProjectPath } from "@zerverless/domain";
 import { jsonResponse, NotFoundError, withErrorHandling } from "@zerverless/http";
 import { createTelemetry } from "@zerverless/observability";
-import archiver from "archiver";
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from "aws-lambda";
+import { strToU8, zipSync } from "fflate";
 
 import { requirePathParameter, requireWorkspaceContext } from "../http/context.js";
 import { GeneratedProjectRepository } from "../repositories/generated-project-repository.js";
@@ -15,28 +16,21 @@ interface Deps {
   s3: ReturnType<typeof createS3Client>;
 }
 
+/**
+ * Builds the project zip in memory. Paths are re-checked so a project stored
+ * before path validation existed can never produce a zip-slip entry.
+ */
 async function buildZip(
   s3: ReturnType<typeof createS3Client>,
   bucket: string,
   prefix: string,
   filePaths: string[],
 ): Promise<Buffer> {
-  const archive = archiver("zip", { zlib: { level: 9 } });
-  const chunks: Buffer[] = [];
-  archive.on("data", (chunk: Buffer) => chunks.push(chunk));
-  const done = new Promise<void>((resolve, reject) => {
-    archive.on("end", () => resolve());
-    archive.on("error", reject);
-  });
-
-  for (const path of filePaths) {
-    const content = await getObjectText(s3, bucket, `${prefix}${path}`);
-    archive.append(content, { name: path });
+  const entries: Record<string, Uint8Array> = {};
+  for (const path of filePaths.filter(isSafeProjectPath)) {
+    entries[path] = strToU8(await getObjectText(s3, bucket, `${prefix}${path}`));
   }
-  await archive.finalize();
-  await done;
-
-  return Buffer.concat(chunks);
+  return Buffer.from(zipSync(entries, { level: 9 }));
 }
 
 /** Zips every file in the generated project (assembled once, cached at `zipS3Key`) and returns a presigned download URL. */

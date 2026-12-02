@@ -1,6 +1,7 @@
 import { S3Client } from "@aws-sdk/client-s3";
 import type { ApplicationSpec } from "@zerverless/domain";
 import { InMemoryTable } from "@zerverless/testing";
+import { unzipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDownloadGeneratedProjectHandler } from "../../src/handlers/download-generated-project.js";
@@ -95,6 +96,43 @@ describe("download-generated-project handler", () => {
 
     const project = await new GeneratedProjectRepository(table).get("ws_1", "proj_gen_1");
     expect(project?.zipS3Key).toBe("generated/ws_1/proj_gen_1/_archive.zip");
+  });
+
+  it("zips only safe paths, so a stored ../ entry can never escape on extraction", async () => {
+    await table.put({
+      PK: "WORKSPACE#ws_1#GENERATEDPROJECT",
+      SK: "GENPROJECT#proj_gen_1",
+      id: "proj_gen_1",
+      workspaceId: "ws_1",
+      projectId: "proj_1",
+      environmentName: "dev",
+      generationSessionId: "gen_1",
+      status: "ready",
+      spec,
+      files: [
+        { path: "bin/app.ts", sizeBytes: 10 },
+        { path: "../../evil.sh", sizeBytes: 10 },
+      ],
+      s3Bucket: "bucket",
+      s3Prefix: "generated/ws_1/proj_gen_1/",
+      createdAt: now,
+      completedAt: now,
+    });
+
+    await run(
+      buildHandler(),
+      makeAuthenticatedEvent({
+        userId: "user_1",
+        email: "a@example.com",
+        pathParameters: { workspaceId: "ws_1", generatedProjectId: "proj_gen_1" },
+      }),
+    );
+
+    type SentCommand = { constructor: { name: string }; input: { Body?: Uint8Array } };
+    const calls = (sendSpy as unknown as { mock: { calls: Array<[SentCommand]> } }).mock.calls;
+    const put = calls.map(([command]) => command).find((command) => command.constructor.name === "PutObjectCommand");
+    const entries = Object.keys(unzipSync(put?.input.Body ?? new Uint8Array()));
+    expect(entries).toEqual(["bin/app.ts"]);
   });
 
   it("reuses the cached zip on a second download without rebuilding it", async () => {

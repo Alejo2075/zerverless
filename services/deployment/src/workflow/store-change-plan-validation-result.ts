@@ -7,6 +7,8 @@ export interface StoreChangePlanValidationResultInput {
   workspaceId: string;
   s3Bucket: string;
   s3Prefix: string;
+  /** Set by the workflow's AssignValidationResultKey state. */
+  validationResult: { key: string };
 }
 
 export interface StoreChangePlanValidationResultOutput {
@@ -31,7 +33,7 @@ export function createStoreChangePlanValidationResultHandler(deps: {
   ): Promise<StoreChangePlanValidationResultOutput> => {
     let validation: ChangePlanValidationResult;
     try {
-      const reportText = await getObjectText(deps.s3, input.s3Bucket, `${input.s3Prefix}validation-result.json`);
+      const reportText = await getObjectText(deps.s3, input.s3Bucket, input.validationResult.key);
       validation = JSON.parse(reportText) as ChangePlanValidationResult;
     } catch {
       validation = {
