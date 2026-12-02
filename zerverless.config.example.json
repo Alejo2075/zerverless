@@ -1,0 +1,37 @@
+{
+  "stages": {
+    "dev": {
+      "account": "111111111111",
+      "region": "us-east-1",
+      "signUp": {
+        "mode": "invite-only",
+        "adminEmails": ["you@example.com"]
+      }
+    },
+    "prod": {
+      "account": "222222222222",
+      "region": "us-east-1",
+      "domain": {
+        "hostedZoneId": "Z0000000000000EXAMPLE",
+        "zoneName": "example.com",
+        "platformSubdomain": "app",
+        "apiSubdomain": "api",
+        "authSubdomain": "auth"
+      },
+      "signUp": {
+        "mode": "invite-only",
+        "adminEmails": ["you@example.com"],
+        "allowedEmailDomains": ["example.com"]
+      },
+      "email": {
+        "fromAddress": "no-reply@example.com",
+        "identity": "domain"
+      },
+      "bedrock": {
+        "planningModelId": "us.anthropic.claude-opus-5",
+        "codegenModelId": "us.anthropic.claude-sonnet-5",
+        "analysisModelId": "us.anthropic.claude-sonnet-5"
+      }
+    }
+  }
+}

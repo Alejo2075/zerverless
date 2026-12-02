@@ -1,0 +1,14 @@
+@import "../../../../brand/colors/tokens.css";
+
+/**
+ * Cloudscape's runtime theming (applyTheme, cloudscape-theme.ts) covers
+ * nearly every blue-by-default surface via design tokens. A focused/open
+ * form control's ring is one exception: it's driven by the browser's own
+ * `:focus-visible` outline in addition to Cloudscape's box-shadow token,
+ * and the browser's outline color isn't part of Cloudscape's theme API —
+ * override it directly so an open Select/Autosuggest trigger doesn't show
+ * a native blue ring next to Cloudscape's red one.
+ */
+:focus-visible {
+  outline-color: var(--primary);
+}

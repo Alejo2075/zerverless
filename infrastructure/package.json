@@ -1,0 +1,32 @@
+{
+  "name": "@zerverless/infrastructure",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "templates:generate": "tsx customer-templates/generate.ts",
+    "synth": "cdk synth --context stage=${STAGE:-dev}",
+    "diff": "cdk diff --all --context stage=${STAGE:-dev}",
+    "deploy": "cdk deploy --all --context stage=${STAGE:-dev} --require-approval broadening",
+    "destroy": "cdk destroy --all --context stage=${STAGE:-dev}"
+  },
+  "dependencies": {
+    "@zerverless/aws": "workspace:*",
+    "@zerverless/domain": "workspace:*",
+    "aws-cdk-lib": "^2.263.0",
+    "constructs": "^10.8.1",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "aws-cdk": "^2.1135.0",
+    "esbuild": "^0.28.1",
+    "tsx": "^4.23.5",
+    "typescript": "^5.7.2",
+    "vitest": "^4.1.10"
+  }
+}

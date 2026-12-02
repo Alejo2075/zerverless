@@ -1,0 +1,37 @@
+{
+  "name": "@zerverless/discovery-service",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aws-sdk/client-cloudformation": "^3.1103.0",
+    "@aws-sdk/client-dynamodb": "^3.1103.0",
+    "@aws-sdk/client-eventbridge": "^3.1103.0",
+    "@aws-sdk/client-sfn": "^3.1103.0",
+    "@aws-sdk/client-sts": "^3.1103.0",
+    "@zerverless/auth": "workspace:*",
+    "@zerverless/aws": "workspace:*",
+    "@zerverless/config": "workspace:*",
+    "@zerverless/contracts": "workspace:*",
+    "@zerverless/domain": "workspace:*",
+    "@zerverless/http": "workspace:*",
+    "@zerverless/observability": "workspace:*",
+    "@zerverless/validation": "workspace:*",
+    "@zerverless/workload-model": "workspace:*",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.162",
+    "@types/node": "^22.10.5",
+    "@zerverless/testing": "workspace:*",
+    "typescript": "^5.7.2",
+    "vitest": "^4.1.10"
+  }
+}

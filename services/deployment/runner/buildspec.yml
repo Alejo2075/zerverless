@@ -1,0 +1,41 @@
+version: 0.2
+
+# ADR 006: CodeBuild is the deployment runner (ADR 027: services/deployment
+# owns it). Every phase reports its status directly to DynamoDB with the
+# CodeBuild project's own role. Only the CDK and verification commands run
+# as the connected account's deploy role, through the "deploy-target"
+# profile written by assume-deploy-role.sh. When the build ends, an
+# EventBridge rule hands the result to services/deployment's
+# complete-deployment handler, which closes the Change Plan.
+
+env:
+  shell: bash
+
+phases:
+  install:
+    commands:
+      - bash report-status.sh installing
+      - aws s3 sync "s3://${ARTIFACTS_BUCKET}/${CHANGE_PLAN_S3_PREFIX}" ./project
+      - cd project
+      - npm install --no-audit --no-fund
+
+  build:
+    commands:
+      - bash ../report-status.sh assuming-role
+      - bash ../assume-deploy-role.sh
+      - bash ../report-status.sh synthesizing
+      - AWS_PROFILE=deploy-target CDK_DEFAULT_REGION="$REGION" npx cdk synth
+      - AWS_PROFILE=deploy-target CDK_DEFAULT_REGION="$REGION" npx cdk diff --all || true
+      - bash ../report-status.sh deploying
+      - AWS_PROFILE=deploy-target CDK_DEFAULT_REGION="$REGION" npx cdk deploy --all --require-approval never --outputs-file /tmp/outputs.json
+      - bash ../report-status.sh verifying
+      - bash ../verify-deployment.sh cdk.out
+
+  post_build:
+    commands:
+      - |
+        if [ "$CODEBUILD_BUILD_SUCCEEDING" = "1" ]; then
+          bash ../capture-outputs.sh /tmp/outputs.json
+        else
+          bash ../report-status.sh failed
+        fi

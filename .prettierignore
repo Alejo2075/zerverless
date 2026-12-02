@@ -1,0 +1,16 @@
+dist
+cdk.out
+.turbo
+coverage
+node_modules
+pnpm-lock.yaml
+routeTree.gen.ts
+
+# Hand-authored documentation and brand assets — not machine-formatted.
+docs/
+brand/
+README.md
+CLAUDE.md
+
+# User-authored skill definitions — never rewritten by tooling.
+.claude/

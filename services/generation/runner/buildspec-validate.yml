@@ -1,0 +1,22 @@
+version: 0.2
+
+# ADR 026: validation-only variant of buildspec.yml — runs the same real
+# `npm install`, `tsc --noEmit`, and `cdk synth` a deploy would, but stops
+# there (no deploy-role assumption, no `cdk deploy`). Triggered from inside
+# GenerationWorkflow's ValidateGeneratedProject step (a Step Functions
+# CodeBuildStartBuild .sync task) — not by a user action, so there is no
+# GenerationDeployment record here. report-validation.sh always exits 0 (a
+# failed typecheck/synth is data, not a build failure) and writes the result
+# straight to the generated project's own S3 prefix, which the workflow's
+# next Lambda step reads back.
+
+phases:
+  install:
+    commands:
+      - aws s3 sync "s3://${ARTIFACTS_BUCKET}/${GENERATED_PROJECT_S3_PREFIX}" ./project
+      - cd project
+      - npm install --no-audit --no-fund
+
+  build:
+    commands:
+      - bash ../report-validation.sh

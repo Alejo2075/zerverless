@@ -1,0 +1,3 @@
+/* Re-export only — the canonical tokens live in /brand/colors/tokens.css
+   (docs/design-system.md: "must be imported directly, never redeclared"). */
+@import "../../../brand/colors/tokens.css";

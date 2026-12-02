@@ -1,0 +1,19 @@
+version: 0.2
+
+# ADR 027: re-validates a Change Plan's content (npm install, tsc --noEmit,
+# cdk synth) before it's ever shown for human review — the review screen is
+# the authoritative source of truth, so this always re-checks even though
+# Create's own GenerationWorkflow already validated the same files once.
+# Copied from services/generation/runner/buildspec-validate.yml — identical
+# shape, generalized variable names.
+
+phases:
+  install:
+    commands:
+      - aws s3 sync "s3://${ARTIFACTS_BUCKET}/${CHANGE_PLAN_S3_PREFIX}" ./project
+      - cd project
+      - npm install --no-audit --no-fund
+
+  build:
+    commands:
+      - bash ../report-validation.sh

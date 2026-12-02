@@ -1,0 +1,29 @@
+{
+  "name": "@zerverless/brand",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./tokens.css": "./src/tokens.css"
+  },
+  "scripts": {
+    "generate": "tsx scripts/generate-tokens.ts",
+    "build": "pnpm generate && tsc -p tsconfig.build.json",
+    "lint": "pnpm generate && eslint .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm generate && tsc -p tsconfig.json --noEmit",
+    "test": "pnpm generate && vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "tsx": "^4.23.5",
+    "typescript": "^5.7.2",
+    "vitest": "^4.1.10"
+  }
+}

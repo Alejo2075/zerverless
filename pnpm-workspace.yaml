@@ -1,0 +1,7 @@
+packages:
+  - "apps/*"
+  - "services/*"
+  - "services/deployment/runner"
+  - "packages/*"
+  - "infrastructure"
+  - "tests"

@@ -1,0 +1,26 @@
+:root {
+    --brand-red: #f62500;
+    --brand-black: #111111;
+    --brand-white: #ffffff;
+    --brand-fold-light: #d9d9d9;
+
+    --background: #ffffff;
+    --foreground: #111111;
+
+    --surface: #ffffff;
+    --surface-muted: #f6f6f6;
+
+    --border: #e5e5e5;
+    --border-strong: #cccccc;
+
+    --primary: #f62500;
+    --primary-hover: #dc2100;
+    --primary-foreground: #ffffff;
+
+    --muted: #f1f1f1;
+    --muted-foreground: #666666;
+
+    --success: #15803d;
+    --warning: #b45309;
+    --danger: #dc2626;
+}

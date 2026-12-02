@@ -1,0 +1,54 @@
+name: Bug report
+description: Something in Zerverless doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Do not include secrets, AWS account ids, or customer data.**
+        Security issues go through SECURITY.md, not public issues.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Deploy with STAGE=dev pnpm infra:deploy
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v0.1.0 or a commit SHA
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Installation / CDK deploy
+        - Console (apps/platform)
+        - Connect (AWS accounts)
+        - Discover
+        - Create (generation)
+        - Deploy (Change Plans)
+        - Operate / Optimize
+        - Docs
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: CloudWatch or console output, with identifiers redacted.
+      render: shell
