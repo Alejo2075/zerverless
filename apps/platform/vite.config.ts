@@ -28,8 +28,10 @@ export default defineConfig({
     // A cold first render of a Suspense-boundary route component (dynamic
     // import + full Cloudscape tree) occasionally exceeds vitest's 5s
     // default on a slower/colder CI runner even though it's fast locally —
-    // give every test more headroom rather than special-case the file.
-    testTimeout: 15000,
+    // give every test more headroom rather than special-case the file. 15s
+    // wasn't enough on GitHub's 2-vCPU runners while Turbo runs every
+    // package's tests in parallel.
+    testTimeout: 60000,
     env: {
       VITE_API_BASE_URL: "https://api.test.example.com",
       VITE_USER_POOL_ID: "us-east-1_testpool",

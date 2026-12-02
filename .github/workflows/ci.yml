@@ -33,7 +33,9 @@ jobs:
 
       - run: pnpm typecheck
 
-      - run: pnpm test
+      # Limited concurrency: jsdom + Cloudscape suites are CPU-heavy, and
+      # running every package at once on a 2-vCPU runner causes timeouts.
+      - run: pnpm exec turbo run test --concurrency=2
 
       - run: pnpm build
 
