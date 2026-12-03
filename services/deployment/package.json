@@ -11,10 +11,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@aws-sdk/client-codebuild": "^3.1103.0",
-    "@aws-sdk/client-dynamodb": "^3.1103.0",
-    "@aws-sdk/client-eventbridge": "^3.1103.0",
-    "@aws-sdk/client-sfn": "^3.1103.0",
+    "@aws-sdk/client-codebuild": "^3.1180.0",
+    "@aws-sdk/client-dynamodb": "^3.1180.0",
+    "@aws-sdk/client-eventbridge": "^3.1180.0",
+    "@aws-sdk/client-sfn": "^3.1180.0",
     "@zerverless/auth": "workspace:*",
     "@zerverless/aws": "workspace:*",
     "@zerverless/config": "workspace:*",
