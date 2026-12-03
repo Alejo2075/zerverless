@@ -25,7 +25,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@cloudscape-design/design-tokens": "^3.0.105",
+    "@cloudscape-design/design-tokens": "^3.0.120",
     "@tanstack/router-plugin": "^1.168.25",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.2",
